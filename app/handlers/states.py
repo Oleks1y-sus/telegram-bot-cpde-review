@@ -1,0 +1,20 @@
+"""Імена станів FSM."""
+REG_NAME = "reg:name"
+REG_LOGIN = "reg:login"
+REG_PASSWORD = "reg:password"
+REG_CONFIRM = "reg:confirm"
+REG_INVITE = "reg:invite"
+
+LOGIN_LOGIN = "login:login"
+LOGIN_PASSWORD = "login:password"
+
+SUB_TITLE = "sub:title"
+SUB_DESC = "sub:desc"
+SUB_LANG = "sub:lang"
+SUB_KIND = "sub:kind"
+SUB_FILE = "sub:file"
+SUB_TEXT = "sub:text"
+SUB_PREVIEW = "sub:preview"
+
+REV_REASON = "rev:reason"
+REV_ACTIONS = "rev:actions"
