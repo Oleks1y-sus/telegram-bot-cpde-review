@@ -116,7 +116,7 @@ async def create_user(db: Database, *, telegram_id: int, login: str, full_name: 
     stamps = now_iso()
     user_id = await db.insert_returning_id(
         "INSERT INTO users (telegram_id, login, full_name, password_hash, role, is_blocked, "
-        "created_at) VALUES (?, ?, ?, ?, ?, 0, ?)",
+        "created_at) VALUES (?, ?, ?, ?, ?, FALSE, ?)",
         (telegram_id, login, full_name, password_hash, role, stamps),
     )
     user = await user_by_id(db, user_id)
@@ -129,7 +129,7 @@ async def touch_login(db: Database, user_id: int) -> None:
 
 
 async def set_blocked(db: Database, user_id: int, blocked: bool) -> None:
-    await db.execute("UPDATE users SET is_blocked = ? WHERE id = ?", (1 if blocked else 0, user_id))
+    await db.execute("UPDATE users SET is_blocked = ? WHERE id = ?", (blocked, user_id))
 
 
 async def set_role(db: Database, user_id: int, role: str) -> None:
@@ -148,14 +148,14 @@ async def create_session(db: Database, token_hash: str, user_id: int, ttl_hours:
     expires = (datetime.now(timezone.utc) + timedelta(hours=ttl_hours)).isoformat(timespec="seconds")
     await db.execute(
         "INSERT INTO sessions (token_hash, user_id, created_at, expires_at, revoked) "
-        "VALUES (?, ?, ?, ?, 0)", (token_hash, user_id, created, expires))
+        "VALUES (?, ?, ?, ?, FALSE)", (token_hash, user_id, created, expires))
 
 
 async def active_user(db: Database, telegram_id: int) -> User | None:
     row = await db.fetchone(
         f"SELECT {', '.join('u.' + c.strip() for c in USER_COLS.split(','))} "
         "FROM users u JOIN sessions s ON s.user_id = u.id "
-        "WHERE u.telegram_id = ? AND u.is_blocked = 0 AND s.revoked = 0 AND s.expires_at > ? "
+        "WHERE u.telegram_id = ? AND u.is_blocked = FALSE AND s.revoked = FALSE AND s.expires_at > ? "
         "ORDER BY s.expires_at DESC LIMIT 1",
         (telegram_id, now_iso()),
     )
@@ -163,20 +163,20 @@ async def active_user(db: Database, telegram_id: int) -> User | None:
 
 
 async def revoke_user_sessions(db: Database, user_id: int) -> None:
-    await db.execute("UPDATE sessions SET revoked = 1 WHERE user_id = ? AND revoked = 0", (user_id,))
+    await db.execute("UPDATE sessions SET revoked = TRUE WHERE user_id = ? AND revoked = FALSE", (user_id,))
 
 
 # ---------------------------------------------------------------- attempts
 async def add_attempt(db: Database, login: str, telegram_id: int, success: bool) -> None:
     await db.execute(
         "INSERT INTO login_attempts (login, telegram_id, success, created_at) VALUES (?, ?, ?, ?)",
-        (login, telegram_id, 1 if success else 0, now_iso()))
+        (login, telegram_id, success, now_iso()))
 
 
 async def failed_attempts(db: Database, login: str, minutes: int) -> int:
     since = (datetime.now(timezone.utc) - timedelta(minutes=minutes)).isoformat(timespec="seconds")
     row = await db.fetchone(
-        "SELECT COUNT(*) FROM login_attempts WHERE login = ? AND success = 0 AND created_at >= ?",
+        "SELECT COUNT(*) FROM login_attempts WHERE login = ? AND success = FALSE AND created_at >= ?",
         (login, since))
     return int(row[0]) if row else 0
 
