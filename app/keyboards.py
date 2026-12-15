@@ -119,7 +119,7 @@ def user_actions(user_id: int, is_blocked: bool, is_self: bool) -> dict[str, Any
     rows: list[list[dict[str, str]]] = []
     if not is_self:
         rows.append([_btn("🔓 Розблокувати" if is_blocked else "🔒 Заблокувати",
-                          f"adm:block:{user_id}:{0 if is_blocked else 1}")])
+                          f"adm:block:{user_id}:{str(not is_blocked).lower()}")])
         rows.append([
             _btn("👨‍💻 Розробник", f"adm:role:{user_id}:developer"),
             _btn("🧑‍⚖️ Рев'юер", f"adm:role:{user_id}:reviewer"),
