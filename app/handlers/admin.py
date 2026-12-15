@@ -66,7 +66,8 @@ async def toggle_block(ctx: Context) -> None:
     if not await _guard(ctx):
         return
     _, _, raw_id, raw_flag = ctx.callback_data.split(":")
-    target_id, blocked = int(raw_id), bool(int(raw_flag))
+    target_id = int(raw_id)
+    blocked = raw_flag.lower() == "true"
     try:
         await services.set_blocked(ctx.db, ctx.user, target_id, blocked)
     except services.ServiceError as exc:
